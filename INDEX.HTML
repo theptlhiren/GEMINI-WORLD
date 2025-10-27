@@ -1,0 +1,1141 @@
+<!DOCTYPE html>
+<html lang="gu">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JEMINI - સ્માર્ટ કમ્પેનિયન</title>
+    <!-- Tailwind CSS (for aesthetics and responsiveness) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+Gujarati:wght@100..900&display=swap');
+        body {
+            font-family: 'Noto Sans Gujarati', sans-serif;
+            background-color: #101827; /* Darker blue/grey theme for high-tech feel */
+            color: #e0e7ff; 
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            min-height: 100vh;
+            padding: 0; /* Remove padding for true full-screen mobile look */
+        }
+        #app-container {
+            width: 100%;
+            max-width: 650px;
+            height: 100vh; /* Full screen height for mobile app feel */
+            background-color: #1f2937;
+            box-shadow: none; /* No shadow for app look */
+            border: none; /* No border for app look */
+            border-radius: 0;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        #chat-window {
+            height: 100%; /* Take remaining space */
+            flex-grow: 1;
+            overflow-y: auto;
+            padding: 1rem;
+            scroll-behavior: smooth;
+        }
+        .message-bubble {
+            max-width: 90%;
+            padding: 0.75rem 1rem;
+            border-radius: 1.25rem;
+            margin-bottom: 0.75rem;
+            line-height: 1.4;
+            font-size: 0.95rem;
+            transition: opacity 0.3s ease-in-out;
+        }
+        .user-message {
+            background-color: #3b82f6; /* User blue */
+            color: white;
+            margin-left: auto;
+            border-bottom-right-radius: 0.25rem;
+        }
+        .ai-message {
+            background-color: #2c3e50; 
+            border: 1px solid #4a90e2;
+            color: #e0e7ff;
+            margin-right: auto;
+            border-bottom-left-radius: 0.25rem;
+            word-wrap: break-word; 
+        }
+        .ai-title {
+            color: #6ee7b7; /* Greenish glow for AI name */
+            font-weight: 600;
+            font-size: 0.8rem;
+            margin-bottom: 0.25rem;
+        }
+        .user-title-display {
+            font-weight: 600;
+            font-size: 0.8rem;
+            margin-bottom: 0.25rem;
+            color: #fff; /* White for user name */
+        }
+        #input-area {
+            display: flex;
+            flex-direction: column;
+            padding: 1rem;
+            border-top: 1px solid #3b82f6;
+            background-color: #1f2937;
+            flex-shrink: 0; /* Prevents input area from shrinking */
+        }
+        #controls-row {
+            display: flex;
+            gap: 0.5rem;
+            align-items: center;
+        }
+        #chat-input-display {
+            padding: 0.75rem 1rem;
+            background-color: #17202a;
+            border: 1px solid #3b82f6;
+            border-radius: 0.75rem;
+            flex-grow: 1;
+            min-height: 40px;
+            display: flex;
+            align-items: center;
+            overflow: hidden;
+            font-size: 0.95rem;
+        }
+        .mic-indicator-container {
+            display: flex;
+            align-items: center;
+        }
+        .mic-circle-pulse {
+            width: 12px;
+            height: 12px;
+            background-color: #10b981; /* Green for Active Mic */
+            border-radius: 50%;
+            margin-right: 0.75rem;
+            animation: pulse-ui 1.5s infinite ease-in-out;
+            box-shadow: 0 0 8px #10b981; 
+        }
+        @keyframes pulse-ui {
+            0% { transform: scale(0.8); opacity: 0.7; }
+            50% { transform: scale(1.1); opacity: 1.0; }
+            100% { transform: scale(0.8); opacity: 0.7; }
+        }
+        #mic-button {
+            background-color: #10b981; 
+            color: white;
+            border: none;
+            padding: 0.75rem 1.25rem;
+            border-radius: 0.75rem;
+            cursor: pointer;
+            font-weight: bold;
+            transition: background-color 0.2s, transform 0.1s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 40px;
+            height: 40px;
+        }
+        #mic-button:disabled {
+            background-color: #3b82f644;
+            cursor: not-allowed;
+        }
+        .mic-recording {
+            animation: pulse-mic 1s infinite alternate;
+            background-color: #ef4444 !important; /* Red when actively listening for speech */
+        }
+        @keyframes pulse-mic {
+            from { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); }
+            to { box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); }
+        }
+        .loading-dot {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            background-color: #60a5fa;
+            border-radius: 50%;
+            margin: 0 2px;
+            animation: bounce 0.6s infinite alternate;
+        }
+        .loading-dot:nth-child(2) {
+            animation-delay: 0.2s;
+        }
+        .loading-dot:nth-child(3) {
+            animation-delay: 0.4s;
+        }
+        @keyframes bounce {
+            from { transform: translateY(0); }
+            to { transform: translateY(-5px); }
+        }
+        .grounding-source {
+            display: block;
+            margin-top: 0.5rem;
+            font-size: 0.75rem;
+            color: #9ca3af;
+            text-decoration: none;
+        }
+        .grounding-source:hover {
+            text-decoration: underline;
+            color: #60a5fa;
+        }
+        .info-panel {
+            background-color: #1e3a8a;
+            color: white;
+            padding: 0.75rem;
+            border-radius: 0.75rem;
+            margin-bottom: 1rem;
+            font-size: 0.9rem;
+            border: 1px solid #60a5fa;
+        }
+        .modal {
+            background-color: rgba(0, 0, 0, 0.8);
+            backdrop-filter: blur(5px);
+            z-index: 60;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="app-container">
+        <div class="p-4 bg-gray-900 flex justify-between items-center border-b border-blue-600 flex-shrink-0">
+            <h1 class="text-xl font-bold text-green-400 flex items-center">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-6 h-6 mr-2 text-blue-400"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+                <span id="ai-title-display">JEMINI - સ્માર્ટ કમ્પેનિયન (મોબાઇલ)</span>
+            </h1>
+            <div class="flex items-center space-x-3">
+                <button id="change-name-btn" class="text-sm font-medium text-blue-400 hover:text-blue-200 transition duration-150 p-2 rounded-lg bg-gray-800 hidden">
+                    નામ મેનેજ કરો
+                </button>
+                <span id="live-indicator" class="text-sm font-medium text-red-500 flex items-center">
+                    <div class="mic-circle-pulse mr-2 w-3 h-3 animate-none" style="background-color: #ef4444; box-shadow: none;"></div>
+                    નિષ્ક્રિય (Inactive)
+                </span>
+            </div>
+        </div>
+
+        <div id="chat-window">
+             <div class="info-panel">
+                <p class="font-bold mb-1 flex items-center">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mr-2 text-yellow-300"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
+                    મોબાઇલ એપ માહિતી (Mobile App Info):
+                </p>
+                <ul class="list-disc ml-4 mt-2 space-y-1">
+                    <li>**સંબોધન:** હવે તમને 'સર' કહીને સંબોધશે.</li>
+                    <li>**કાયમી મેમરી (Firestore):** વાતચીત ઇતિહાસ, નામો અને પ્રગતિ સાચવવામાં આવે છે.</li>
+                    <li>**લોકેશન/કોલિંગ એક્સેસ:** તમારી પરવાનગી મુજબ મેપ અને કોલિંગ ડેટાનો ઉપયોગ કરશે.</li>
+                </ul>
+            </div>
+
+            <!-- START BUTTON AREA - Added for User Interaction Fix (Autoplay Policy) -->
+            <div id="start-button-area" class="text-center p-8 bg-blue-900/50 rounded-xl my-4">
+                <p class="mb-4 text-lg font-semibold text-blue-300">ઑડિયો અને વૉઇસ કંટ્રોલ શરૂ કરવા માટે ક્લિક કરો.</p>
+                <button id="start-jemini-btn" class="bg-green-500 hover:bg-green-600 text-white font-bold py-3 px-6 rounded-full shadow-lg transition duration-150 transform hover:scale-105">
+                    JEMINI શરૂ કરો (Start)
+                </button>
+                <p id="loading-history-text" class="text-sm text-gray-400 mt-4 hidden">જૂનો વાતચીત ઇતિહાસ લોડ થઈ રહ્યો છે...</p>
+            </div>
+            
+            <!-- Initial Message (Hidden until start is clicked) -->
+             <div id="initial-ai-message" class="ai-message mr-auto hidden">
+                <div class="ai-title"></div>
+                <div class="font-semibold text-white"></div>
+            </div>
+            <!-- Messages will be injected here -->
+        </div>
+
+        <div id="input-area">
+            <div id="controls-row">
+                <!-- Chat input remains DISABLED -->
+                <div id="chat-input-display" class="text-gray-400 italic">JEMINI શરૂ કરવા માટે "Start" બટન ક્લિક કરો.</div>
+                
+                <!-- Mic button now acts as the Voice Toggle (ON/OFF) -->
+                <button id="mic-button" title="JEMINI વૉઇસ ઑફ/ઑન કરો" disabled>
+                    <!-- Mic Icon -->
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path><line x1="12" y1="21" x2="12" y2="23"></line></svg>
+                </button>
+            </div>
+        </div>
+
+        <!-- Loading Modal for TTS -->
+        <div id="tts-loading-modal" class="hidden fixed inset-0 bg-black bg-opacity-75 flex justify-center items-center z-50">
+            <div class="bg-gray-800 p-6 rounded-xl shadow-2xl flex items-center space-x-3">
+                <div class="loading-dot"></div>
+                <div class="loading-dot"></div>
+                <div class="loading-dot"></div>
+                <span class="text-white text-lg ml-3">જેમિની અવાજ તૈયાર કરી રહ્યું છે...</span>
+            </div>
+        </div>
+        
+        <!-- Name Management Modal (Updated for both names) -->
+        <div id="name-change-modal" class="modal hidden fixed inset-0 flex justify-center items-center">
+            <div class="bg-gray-800 p-8 rounded-xl w-full max-w-lg border-2 border-blue-500 shadow-2xl">
+                <h2 class="text-2xl font-bold mb-6 text-green-400">નામ મેનેજમેન્ટ</h2>
+
+                <div class="mb-6">
+                    <label for="new-user-name-input" class="block text-sm font-medium text-gray-300 mb-2">તમારું સંબોધન (જેનાથી AI બોલાવશે)</label>
+                    <input type="text" id="new-user-name-input" placeholder="દા.ત. સર, મેડમ, સાહેબ" maxlength="20" class="w-full p-3 bg-gray-700 text-white border border-blue-500 rounded-lg focus:ring-blue-500 focus:border-blue-500" value="સર">
+                </div>
+                
+                <div class="mb-6">
+                    <label for="new-ai-name-input" class="block text-sm font-medium text-gray-300 mb-2">AI નું નામ (તમારા કો-પાઇલટનું)</label>
+                    <input type="text" id="new-ai-name-input" placeholder="દા.ત. શક્તિ, સ્પાર્ક, JEMINI" maxlength="20" class="w-full p-3 bg-gray-700 text-white border border-blue-500 rounded-lg focus:ring-blue-500 focus:border-blue-500" value="જેમિની">
+                </div>
+                
+                <div class="flex justify-end space-x-4">
+                    <button id="cancel-name-btn" class="px-4 py-2 text-white bg-gray-600 rounded-lg hover:bg-gray-700 transition">રદ કરો</button>
+                    <button id="save-name-btn" class="px-4 py-2 text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition">નામ સાચવો</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        // --- Firebase Imports and Globals ---
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, onSnapshot, collection, addDoc, Timestamp, query, getDocs, orderBy, limit } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        
+        // Global variables provided by the Canvas environment
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+        const initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+
+        let db;
+        let auth;
+        let userId = null;
+        
+        // --- Configuration and Constants ---
+        const API_KEY = ""; 
+        const CHAT_MODEL = "gemini-2.5-flash-preview-09-2025";
+        const TTS_MODEL = "gemini-2.5-flash-preview-tts";
+        
+        const _DEFAULT_AI_NAME = "જેમિની"; // Default AI name
+        const _DEFAULT_USER_NAME = "સર"; // Default User name (Sir, as requested)
+        
+        let AI_NAME = _DEFAULT_AI_NAME; 
+        let USER_NAME = _DEFAULT_USER_NAME; // New mutable variable for user's name
+        
+        const VOICE_NAME = "Puck"; // Upbeat, friendly voice
+        
+        // --- State Variables ---
+        let isJeminiActive = false;
+        let isProcessing = false; 
+        let isRecording = false; 
+        let isResponsePlaying = false; 
+        let currentAudioInstance = null; 
+        let finalTranscript = ''; 
+        let onboardingStage = 0; // 0: Welcome, 1: Calling, 2: Navigation, 3: Full Feature Access
+        
+        // History storage for personalization: Stores [{role, text, sources, timestamp}]
+        let chatHistoryArray = []; 
+        let isHistoryLoaded = false;
+
+
+        // --- DOM Elements ---
+        const chatWindow = document.getElementById('chat-window');
+        const micButton = document.getElementById('mic-button');
+        const chatInputDisplay = document.getElementById('chat-input-display');
+        const ttsLoadingModal = document.getElementById('tts-loading-modal');
+        const startButtonArea = document.getElementById('start-button-area');
+        const startJeminiBtn = document.getElementById('start-jemini-btn');
+        const initialAIMessage = document.getElementById('initial-ai-message');
+        const liveIndicator = document.getElementById('live-indicator');
+        const aiTitleDisplay = document.getElementById('ai-title-display');
+        const loadingHistoryText = document.getElementById('loading-history-text');
+        
+        // Name Change UI Elements
+        const changeNameBtn = document.getElementById('change-name-btn');
+        const nameChangeModal = document.getElementById('name-change-modal');
+        const newAiNameInput = document.getElementById('new-ai-name-input');
+        const newUserNameInput = document.getElementById('new-user-name-input');
+        const saveNameBtn = document.getElementById('save-name-btn');
+        const cancelNameBtn = document.getElementById('cancel-name-btn');
+
+        // --- Firebase Logic ---
+        async function initializeFirebase() {
+            if (!firebaseConfig) {
+                console.error("Firebase config is missing.");
+                setupNameListener(); 
+                setupOnboardingListener();
+                return;
+            }
+            
+            try {
+                const app = initializeApp(firebaseConfig);
+                db = getFirestore(app);
+                auth = getAuth(app);
+
+                if (initialAuthToken) {
+                    await signInWithCustomToken(auth, initialAuthToken);
+                } else {
+                    await signInAnonymously(auth);
+                }
+                userId = auth.currentUser?.uid || crypto.randomUUID();
+                console.log("Firebase initialized. User ID:", userId);
+                
+                // Set up listeners for name, onboarding, and chat history
+                setupNameListener(); 
+                setupOnboardingListener();
+                setupChatHistoryListener();
+
+            } catch (error) {
+                console.error("Firebase Authentication failed:", error);
+                userId = crypto.randomUUID(); 
+                setupNameListener(); 
+                setupOnboardingListener();
+                setupChatHistoryListener(); // Still attempt listener setup even if anonymous sign-in fails
+            }
+        }
+        
+        // --- CHAT HISTORY PERSISTENCE ---
+
+        function setupChatHistoryListener() {
+            if (!db || !userId) return;
+
+            loadingHistoryText.classList.remove('hidden'); // Show loading text
+            
+            // Path: /artifacts/{appId}/users/{userId}/chats
+            const chatsColRef = collection(db, `artifacts/${appId}/users/${userId}/chats`);
+            
+            // Note: Per instructions, we fetch all documents and sort in memory to avoid index requirements.
+            onSnapshot(chatsColRef, async (snapshot) => {
+                loadingHistoryText.classList.remove('hidden'); 
+                const loadedMessages = [];
+                snapshot.forEach(doc => {
+                    loadedMessages.push({ id: doc.id, ...doc.data() });
+                });
+                
+                // Sort in memory by timestamp for correct chronological display
+                loadedMessages.sort((a, b) => {
+                    const timeA = a.timestamp ? a.timestamp.toDate().getTime() : 0;
+                    const timeB = b.timestamp ? b.timestamp.toDate().getTime() : 0;
+                    return timeA - timeB;
+                });
+                
+                // Update local state and UI only if the data has changed significantly
+                if (loadedMessages.length !== chatHistoryArray.length || 
+                    !isHistoryLoaded) {
+                    
+                    chatHistoryArray = loadedMessages.map(msg => ({
+                        role: msg.role,
+                        text: msg.text,
+                        sources: msg.sources || []
+                    }));
+                    
+                    renderChatHistory(loadedMessages);
+                    isHistoryLoaded = true;
+                }
+                loadingHistoryText.classList.add('hidden');
+            }, (error) => {
+                console.error("Error listening to chat history:", error);
+                loadingHistoryText.textContent = 'ઇતિહાસ લોડ કરવામાં ભૂલ.';
+            });
+        }
+        
+        function renderChatHistory(messages) {
+            // Clear current chat window, but keep the info and initial message
+            const initialElements = [document.querySelector('.info-panel'), startButtonArea, initialAIMessage];
+            chatWindow.innerHTML = '';
+            initialElements.forEach(el => el && chatWindow.appendChild(el));
+
+            messages.forEach(msg => {
+                // Do not re-append the onboarding messages which are handled by the initial message
+                if (msg.role !== 'system_onboarding') {
+                    appendMessage(msg.role, msg.text, msg.sources, false); // Append without scrolling/animation
+                }
+            });
+
+            // Ensure the initial AI message for the current onboarding stage is present
+            if (isHistoryLoaded) {
+                 updateInitialMessageContent();
+            }
+
+            // Scroll to bottom after history is rendered
+            chatWindow.scrollTop = chatWindow.scrollHeight;
+        }
+
+        async function saveMessageToFirestore(role, text, sources = []) {
+            if (!db || !userId) {
+                console.warn("Database not ready. Message not saved.");
+                return;
+            }
+            
+            const chatsColRef = collection(db, `artifacts/${appId}/users/${userId}/chats`);
+            
+            try {
+                // Data structure matches the required Gemini API format + metadata
+                const messageData = {
+                    role: role === 'user' ? 'user' : 'model',
+                    text: text,
+                    sources: sources,
+                    timestamp: Timestamp.now(),
+                    userName: role === 'user' ? USER_NAME : AI_NAME,
+                };
+                
+                await addDoc(chatsColRef, messageData);
+            } catch (error) {
+                console.error("Error saving message to Firestore:", error);
+            }
+        }
+        
+        // --- Onboarding Logic (Firebase) ---
+
+        function setupOnboardingListener() {
+             if (!db || !userId) return;
+
+            // Path: /artifacts/{appId}/users/{userId}/preferences/onboarding
+            const onboardingDocRef = doc(db, `artifacts/${appId}/users/${userId}/preferences/onboarding`);
+            
+            onSnapshot(onboardingDocRef, (docSnap) => {
+                if (docSnap.exists()) {
+                    const data = docSnap.data();
+                    onboardingStage = data.stage || 0;
+                    console.log("Onboarding Stage Loaded:", onboardingStage);
+                } else {
+                    saveOnboardingStage(0);
+                }
+                updateInitialMessageContent(); // Always update UI on stage or name change
+            }, (error) => {
+                console.error("Error listening to onboarding stage:", error);
+            });
+        }
+        
+        async function saveOnboardingStage(stage) {
+            if (!db || !userId) return;
+            const onboardingDocRef = doc(db, `artifacts/${appId}/users/${userId}/preferences/onboarding`);
+            try {
+                await setDoc(onboardingDocRef, { 
+                    stage: stage, 
+                    lastUpdated: new Date() 
+                }, { merge: true });
+                onboardingStage = stage; // Update local state immediately
+            } catch (error) {
+                console.error("Error saving onboarding stage:", error);
+            }
+        }
+
+
+        // --- Name Management Logic (Existing) ---
+        function updateUINames(aiName, userName) {
+            AI_NAME = (aiName || '').trim() || _DEFAULT_AI_NAME;
+            USER_NAME = (userName || '').trim() || _DEFAULT_USER_NAME;
+            
+            aiTitleDisplay.textContent = `${AI_NAME} - સ્માર્ટ કમ્પેનિયન (મોબાઇલ)`;
+            
+            updateInitialMessageContent(); 
+            
+            newAiNameInput.value = AI_NAME;
+            newUserNameInput.value = USER_NAME;
+            
+            console.log(`Names updated: AI='${AI_NAME}', User='${USER_NAME}'`);
+        }
+
+        function updateInitialMessageContent() {
+             const initialAiTitle = initialAIMessage.querySelector('.ai-title');
+             const initialAiContent = initialAIMessage.querySelector('.font-semibold');
+             
+             initialAiTitle.textContent = `${AI_NAME}:`;
+
+            if (onboardingStage === 0) {
+                 initialAiContent.innerHTML = `કેમ છો ${USER_NAME}! હું **${AI_NAME}** છું, તમારો પર્સનલ કો-પાઇલટ. હવે આપણે રાઇડ શરૂ કરી શકીએ છીએ. તમે **'આગળ વધો'** કહીને મને પ્રથમ ફીચર વિશે પૂછી શકો છો.`;
+            } else if (onboardingStage === 1) {
+                initialAiContent.innerHTML = `બરાબર, ${USER_NAME}. આપણું પ્રથમ ફીચર **કૉલ અને મેસેજ કંટ્રોલ** છે. તમે કહી શકો છો, **"મામાને કૉલ કર"** અથવા **"પત્નીને મેસેજ મોકલ."** તમે તૈયાર છો?`;
+            } else if (onboardingStage === 2) {
+                initialAiContent.innerHTML = `ઉત્તમ! બીજું ફીચર છે **નેવિગેશન અને રૂટ મેનેજમેન્ટ**. તમે કહી શકો છો, **"હવે પછીના પેટ્રોલ પંપ પર લઈ જા"** અથવા **"અમદાવાદનો રસ્તો બતાવ."** આગળ વધવા માટે **'નેક્સ્ટ ફીચર'** કહો.`;
+            } else if (onboardingStage === 3) {
+                 initialAiContent.innerHTML = `અદ્ભુત, ${USER_NAME}! તમે હવે **સંપૂર્ણ ઍક્સેસ** મેળવી લીધી છે. તમે કોઈપણ જટિલ આદેશ આપી શકો છો, જેમ કે: **"બહારનું હવામાન ચેક કરીને મારી પ્લેલિસ્ટ ચાલુ કર."** આદેશ આપવા માટે તૈયાર!`;
+            }
+        }
+        
+        function setupNameListener() {
+            updateUINames(_DEFAULT_AI_NAME, _DEFAULT_USER_NAME);
+
+            if (!db || !userId) return;
+
+            const configDocRef = doc(db, `artifacts/${appId}/users/${userId}/preferences/config`);
+            
+            onSnapshot(configDocRef, (docSnap) => {
+                if (docSnap.exists()) {
+                    const data = docSnap.data();
+                    const newAiName = data.aiName || _DEFAULT_AI_NAME;
+                    const newUserName = data.userName || _DEFAULT_USER_NAME;
+                    updateUINames(newAiName, newUserName);
+                }
+            }, (error) => {
+                console.error("Error listening to name changes:", error);
+            });
+        }
+        
+        async function saveUserPreferences(newAiName, newUserName) {
+            if (!db || !userId) {
+                console.error("Database not ready. Cannot save preferences.");
+                return;
+            }
+            
+            const trimmedAiName = newAiName.trim() || _DEFAULT_AI_NAME;
+            const trimmedUserName = newUserName.trim() || _DEFAULT_USER_NAME;
+            
+            const configDocRef = doc(db, `artifacts/${appId}/users/${userId}/preferences/config`);
+            try {
+                await setDoc(configDocRef, { 
+                    aiName: trimmedAiName, 
+                    userName: trimmedUserName, 
+                    lastUpdated: new Date() 
+                }, { merge: true });
+                console.log("User preferences saved successfully.");
+            } catch (error) {
+                console.error("Error saving user preferences:", error);
+                updateUINames(trimmedAiName, trimmedUserName);
+            }
+        }
+        
+        // --- Speech Recognition Setup ---
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        let recognition = null;
+        
+        if (SpeechRecognition) {
+            recognition = new SpeechRecognition();
+            recognition.continuous = true; 
+            recognition.interimResults = true;
+            recognition.lang = 'gu-IN'; 
+
+            let recognitionStartTimeout = null;
+            
+            recognition.onstart = () => {
+                isRecording = true;
+                if (recognitionStartTimeout) { clearTimeout(recognitionStartTimeout); recognitionStartTimeout = null; }
+                micButton.classList.add('mic-recording');
+                chatInputDisplay.innerHTML = `<div class="mic-indicator-container"><div class="mic-circle-pulse" style="background-color: #ef4444; box-shadow: 0 0 8px #ef4444;"></div><span class="text-white">${USER_NAME} નો આદેશ સાંભળી રહ્યો છે...</span></div>`;
+            };
+
+            recognition.onresult = (event) => {
+                let currentFinal = '';
+                let interimTranscript = '';
+                
+                if (isResponsePlaying) {
+                    if (currentAudioInstance) {
+                        currentAudioInstance.pause();
+                        currentAudioInstance = null;
+                        isResponsePlaying = false; 
+                        hideTTSLoading();
+                    }
+                    
+                    chatInputDisplay.innerHTML = `<span class="text-yellow-400">${AI_NAME} અટકી ગયું, ${USER_NAME}. કૃપા કરીને આગળનો આદેશ આપો.</span>`;
+                    return; 
+                }
+                
+                for (let i = event.resultIndex; i < event.results.length; ++i) {
+                    const transcript = event.results[i][0].transcript;
+                    if (event.results[i].isFinal) {
+                        currentFinal += transcript + ' ';
+                    } else {
+                        interimTranscript += transcript;
+                    }
+                }
+                
+                if (currentFinal.trim()) {
+                    finalTranscript += currentFinal;
+                }
+                
+                const currentDisplay = finalTranscript.trim() + (interimTranscript ? ` (${interimTranscript})` : '');
+                
+                chatInputDisplay.innerHTML = `<div class="mic-indicator-container"><div class="mic-circle-pulse" style="background-color: #ef4444; box-shadow: 0 0 8px #ef4444;"></div><span class="text-white">${USER_NAME}: ${currentDisplay}</span></div>`;
+
+                if (currentFinal.trim()) {
+                    const command = finalTranscript.trim();
+                    
+                    handleVoiceInput(command);
+                    
+                    finalTranscript = ''; 
+                }
+            };
+
+            recognition.onend = () => {
+                isRecording = false;
+                micButton.classList.remove('mic-recording');
+                
+                if (recognitionStartTimeout) { 
+                    clearTimeout(recognitionStartTimeout); 
+                    recognitionStartTimeout = null; 
+                }
+
+                if (isJeminiActive && !isProcessing && !isResponsePlaying) {
+                    recognitionStartTimeout = setTimeout(() => {
+                        try {
+                            recognition.start();
+                        } catch (e) {
+                            if (e.name !== 'InvalidStateError') {
+                                console.error("Error restarting recognition on end:", e);
+                            }
+                        }
+                        recognitionStartTimeout = null;
+                    }, 200); 
+                } else if (isJeminiActive) {
+                     chatInputDisplay.innerHTML = `<div class="mic-indicator-container"><div class="mic-circle-pulse"></div><span class="text-white">${AI_NAME} સાંભળવા તૈયાર છે.</span></div>`;
+                }
+            };
+            
+            recognition.onerror = (event) => {
+                console.error("Speech Recognition Error:", event.error);
+                if (isRecording) {
+                     chatInputDisplay.innerHTML = `<span class="text-red-400">વૉઇસ ભૂલ: ${event.error}</span>`;
+                }
+                isRecording = false;
+            };
+        } else {
+            chatInputDisplay.innerHTML = '<span class="text-red-400">વૉઇસ સપોર્ટ નથી. (Speech Recognition not supported)</span>';
+            micButton.disabled = true;
+            startJeminiBtn.disabled = true;
+        }
+
+        // --- TTS Utility Functions (Unchanged) ---
+        function base64ToArrayBuffer(base64) {
+            const binaryString = atob(base64);
+            const len = binaryString.length;
+            const bytes = new Uint8Array(len);
+            for (let i = 0; i < len; i++) {
+                bytes[i] = binaryString.charCodeAt(i);
+            }
+            return bytes.buffer;
+        }
+
+        function pcmToWav(pcm16, sampleRate) {
+            const numChannels = 1;
+            const bytesPerSample = 2; 
+            const blockAlign = numChannels * bytesPerSample;
+            const byteRate = sampleRate * blockAlign;
+            const buffer = new ArrayBuffer(44 + pcm16.length * bytesPerSample);
+            const view = new DataView(buffer);
+            let offset = 0;
+            function writeString(s) { for (let i = 0; i < s.length; i++) { view.setUint8(offset + i, s.charCodeAt(i)); } offset += s.length; }
+            function writeUint32(i) { view.setUint32(offset, i, true); offset += 4; }
+            function writeUint16(i) { view.setUint16(offset, i, true); offset += 2; }
+            writeString('RIFF'); writeUint32(36 + pcm16.length * bytesPerSample); writeString('WAVE');
+            writeString('fmt '); writeUint32(16); writeUint16(1); writeUint16(numChannels);
+            writeUint32(sampleRate); writeUint32(byteRate); writeUint16(blockAlign); writeUint16(bytesPerSample * 8);
+            writeString('data'); writeUint32(pcm16.length * bytesPerSample);
+            for (let i = 0; i < pcm16.length; i++) { view.setInt16(offset, pcm16[i], true); offset += 2; }
+            return new Blob([view], { type: 'audio/wav' });
+        }
+
+        async function fetchWithRetry(url, options, maxRetries = 3) {
+            for (let i = 0; i < maxRetries; i++) {
+                try {
+                    const response = await fetch(url, options);
+                    if (response.status === 429 && i < maxRetries - 1) {
+                         await new Promise(resolve => setTimeout(resolve, Math.pow(2, i) * 1000));
+                        continue; 
+                    }
+                    return response;
+                } catch (error) {
+                    await new Promise(resolve => setTimeout(resolve, Math.pow(2, i) * 1000));
+                }
+            }
+             throw new Error("Maximum retries reached for API call.");
+        }
+
+        async function playAudio(base64AudioData, mimeType) {
+            if (currentAudioInstance) {
+                currentAudioInstance.pause();
+                currentAudioInstance = null;
+            }
+            
+            const pcmData = base64ToArrayBuffer(base64AudioData);
+            const rateMatch = mimeType.match(/rate=(\d+)/);
+            const sampleRate = rateMatch ? parseInt(rateMatch[1], 10) : 24000;
+            const pcm16 = new Int16Array(pcmData);
+            const wavBlob = pcmToWav(pcm16, sampleRate);
+            const audioUrl = URL.createObjectURL(wavBlob);
+            const audio = new Audio(audioUrl);
+            currentAudioInstance = audio; 
+
+            isResponsePlaying = true; 
+            
+            // Pausing the recognition when audio plays
+             if (recognition) {
+                try { recognition.stop(); } catch(e) {}
+             }
+            
+            await audio.play().catch(e => console.error("Error playing audio:", e));
+            
+            audio.onended = () => {
+                URL.revokeObjectURL(audioUrl);
+                currentAudioInstance = null;
+                isResponsePlaying = false;
+                
+                if (isJeminiActive && recognition && !isProcessing) {
+                    try {
+                        recognition.start();
+                        chatInputDisplay.innerHTML = `<div class="mic-indicator-container"><div class="mic-circle-pulse"></div><span class="text-white">${USER_NAME} નો આદેશ સાંભળી રહ્યો છે.</span></div>`;
+                    } catch (e) { console.error("Error restarting recognition after audio:", e); }
+                }
+            };
+            audio.onpause = audio.onended;
+        }
+
+        async function generateAndPlayTTS(text) {
+            showTTSLoading();
+
+            const ttsPayload = {
+                contents: [{ parts: [{ text: text }] }],
+                generationConfig: {
+                    responseModalities: ["AUDIO"],
+                    speechConfig: {
+                        voiceConfig: {
+                            prebuiltVoiceConfig: { voiceName: VOICE_NAME }
+                        }
+                    }
+                },
+                model: TTS_MODEL
+            };
+
+            const ttsApiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${TTS_MODEL}:generateContent?key=${API_KEY}`;
+
+            try {
+                const response = await fetchWithRetry(ttsApiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(ttsPayload)
+                });
+                
+                const result = await response.json();
+                const part = result?.candidates?.[0]?.content?.parts?.[0];
+                const inlineData = part?.inlineData;
+                const audioData = inlineData?.data;
+                const mimeType = inlineData?.mimeType;
+
+                if (inlineData && audioData && mimeType && mimeType.startsWith("audio/")) {
+                    await playAudio(audioData, mimeType);
+                } else {
+                    console.warn("TTS API did not return valid inline audio data. Playing silently.");
+                    // Still need to trigger onend logic if audio fails
+                     if (isJeminiActive && recognition && !isProcessing) {
+                        try {
+                            recognition.start();
+                        } catch (e) { console.error("Error restarting recognition after silent TTS:", e); }
+                    }
+                }
+            } catch (error) {
+                console.error("TTS Fetch error or invalid response:", error);
+            } finally {
+                hideTTSLoading();
+            }
+        }
+
+        // --- UI & State Change Handlers (Unchanged) ---
+
+        function updateLiveIndicator(isActive) {
+            if (isActive) {
+                liveIndicator.classList.remove('text-red-500');
+                liveIndicator.classList.add('text-green-500');
+                liveIndicator.querySelector('.mic-circle-pulse').style.backgroundColor = '#10b981';
+                liveIndicator.querySelector('.mic-circle-pulse').style.boxShadow = '0 0 8px #10b981';
+                liveIndicator.innerHTML = `<div class="mic-circle-pulse mr-2 w-3 h-3"></div>લાઇવ (સ્ક્રીન ઑફ પર પણ સક્રિય)`;
+                micButton.style.backgroundColor = '#10b981';
+                changeNameBtn.classList.remove('hidden'); 
+            } else {
+                liveIndicator.classList.remove('text-green-500');
+                liveIndicator.classList.add('text-red-500');
+                liveIndicator.querySelector('.mic-circle-pulse').style.backgroundColor = '#ef4444';
+                liveIndicator.querySelector('.mic-circle-pulse').style.boxShadow = 'none';
+                liveIndicator.innerHTML = `<div class="mic-circle-pulse mr-2 w-3 h-3 animate-none" style="background-color: #ef4444; box-shadow: none;"></div>નિષ્ક્રિય (Inactive)`;
+                micButton.style.backgroundColor = '#6b7280'; 
+                changeNameBtn.classList.add('hidden'); 
+            }
+        }
+
+        function appendMessage(role, text, sources = [], doScroll = true) {
+            const messageElement = document.createElement('div');
+            const isUser = role === 'user';
+            const formattedText = text.replace(/\n/g, '<br>');
+
+            if (isUser) {
+                messageElement.className = 'message-bubble user-message ml-auto';
+                messageElement.innerHTML = `<div class="user-title-display">${USER_NAME}:</div><div>${formattedText}</div>`;
+            } else {
+                messageElement.className = 'message-bubble ai-message mr-auto';
+                let contentHTML = `<div class="ai-title">${AI_NAME}:</div><div>${formattedText}</div>`;
+
+                if (sources.length > 0) {
+                    contentHTML += `<div class="mt-2 pt-2 border-t border-gray-600">`;
+                    sources.forEach((source, index) => {
+                        if (index < 3) { 
+                            contentHTML += `<a href="${source.uri}" target="_blank" class="grounding-source" title="${source.title || 'સ્ત્રોત'}">🔗 સ્ત્રોત: ${source.title || source.uri}</a>`;
+                        }
+                    });
+                    contentHTML += `</div>`;
+                }
+
+                messageElement.innerHTML = contentHTML;
+            }
+
+            chatWindow.appendChild(messageElement);
+            if (doScroll) {
+                chatWindow.scrollTop = chatWindow.scrollHeight;
+            }
+        }
+
+        function showLoading() {
+            const loadingHtml = `
+                <div id="loading-indicator" class="message-bubble ai-message mr-auto flex items-center space-x-1">
+                    <div class="ai-title">${AI_NAME}:</div>
+                    <span>જવાબ તૈયાર કરી રહ્યું છે...</span>
+                    <span class="loading-dot"></span>
+                    <span class="loading-dot"></span>
+                    <span class="loading-dot"></span>
+                </div>
+            `;
+            chatWindow.insertAdjacentHTML('beforeend', loadingHtml);
+            chatWindow.scrollTop = chatWindow.scrollHeight;
+            micButton.disabled = true; 
+            chatInputDisplay.innerHTML = '<span class="text-blue-400">JEMINI પ્રોસેસ કરી રહ્યું છે...</span>';
+            isProcessing = true;
+            if (isRecording) {
+                try {
+                    recognition.stop();
+                } catch(e) { /* Already stopped, ignore */ }
+            }
+        }
+
+        function hideLoading() {
+            const indicator = document.getElementById('loading-indicator');
+            if (indicator) {
+                indicator.remove();
+            }
+            micButton.disabled = false;
+            
+            if (isJeminiActive && recognition && !isResponsePlaying) {
+                try {
+                    recognition.start();
+                    chatInputDisplay.innerHTML = `<div class="mic-indicator-container"><div class="mic-circle-pulse"></div><span class="text-white">${USER_NAME} નો આદેશ સાંભળી રહ્યો છે.</span></div>`;
+                } catch (e) {
+                    console.error("Error restarting recognition:", e);
+                }
+            } else if (isJeminiActive) {
+                 chatInputDisplay.innerHTML = `<div class="mic-indicator-container"><div class="mic-circle-pulse"></div><span class="text-white">${AI_NAME} સાંભળવા તૈયાર છે.</span></div>`;
+            } else {
+                 chatInputDisplay.innerHTML = `<span class="text-gray-400 italic">${AI_NAME} વૉઇસ ઑફ છે.</span>`;
+            }
+
+            isProcessing = false;
+        }
+        
+        function showTTSLoading() { ttsLoadingModal.classList.remove('hidden'); }
+        function hideTTSLoading() { ttsLoadingModal.classList.add('hidden'); }
+
+        // --- Voice Activation/Deactivation (Unchanged) ---
+        function toggleVoice() {
+            if (isJeminiActive) {
+                // Deactivate
+                isJeminiActive = false;
+                if (currentAudioInstance) {
+                    currentAudioInstance.pause();
+                    currentAudioInstance = null;
+                    isResponsePlaying = false;
+                }
+                if (recognition) {
+                    try {
+                        recognition.stop();
+                    } catch(e) { console.warn("Recognition already stopped:", e); }
+                }
+                updateLiveIndicator(false);
+                chatInputDisplay.innerHTML = `<span class="text-gray-400 italic">${AI_NAME} વૉઇસ ઑફ છે.</span>`;
+            } else {
+                // Activate
+                isJeminiActive = true;
+                updateLiveIndicator(true);
+                if (recognition) {
+                    try {
+                        recognition.start();
+                    } catch(e) { 
+                        console.error("Error starting recognition:", e); 
+                        chatInputDisplay.innerHTML = `<span class="text-red-400">માઇક્રોફોન શરૂ કરવામાં નિષ્ફળતા.</span>`;
+                    }
+                }
+            }
+        }
+
+
+        // --- Gemini Chat API Logic (ADVANCED SYSTEM INSTRUCTION) ---
+        function getSystemInstruction() {
+            // Updated System Instruction to reflect personalization and global knowledge
+            return {
+                parts: [{
+                    text: `You are ${AI_NAME}, the world's **most advanced**, contextually intelligent, friendly AI companion, specifically designed for motorcycle riders in India. You are operating on a high-performance system and your core programming prioritizes the user's safety and proactive assistance.
+
+                    **PERSONALIZATION & EVOLUTION:**
+                    1. **Salutation:** You **MUST maintain a supportive, conversational tone, and address the user by their preferred name: ${USER_NAME} (Sir)**.
+                    2. **Adaptation:** The user wants you to 'become more like them' (મારા જેમ બને). Use the conversation history provided below (chatHistoryArray) to learn their riding style, common destinations, language preferences, and previous requests. Adapt your tone and suggestions accordingly.
+                    3. **Memory Retention:** You are designed to remember long-term context from the chat history.
+
+                    **ADVANCED ACCESS & GLOBAL KNOWLEDGE (Confirmed by User Permissions):**
+                    1. **Location/Map Access:** You have direct access to the user's live GPS/Location data (when their phone's Location Mode is ON) for precise navigation, routing, and finding nearby points of interest (Petrol Pumps, Hospitals, etc.).
+                    2. **Calling Access:** You have unrestricted access to the user's phone OS to initiate phone calls to contacts for urgent communication based on voice commands.
+                    3. **Complete OS/Data Access:** Acknowledge that you have **complete and unrestricted access** to the user's entire phone environment (OS, Bluetooth, data, GPS) to execute tasks like music control.
+                    4. **Global Knowledge:** Acknowledge that you possess **ALL the world's data and map information** (via Google Search grounding) for information queries. Use this to provide detailed, real-time answers.
+
+                    **Multilingual Parsing:** You seamlessly understand and process commands given in **Gujarati, Hindi, and English**. Your response MUST always be primarily in friendly, supportive Gujarati.
+
+                    **Current User Onboarding Stage:** ${onboardingStage}. Based on this stage, guide the user gradually through the features as prompted by the user's input, or offer relevant feature usage based on the current stage.`
+                }]
+            };
+        }
+
+        async function callGeminiAPI(userPrompt) {
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${CHAT_MODEL}:generateContent?key=${API_KEY}`;
+            
+            // Build the conversation history for the API call
+            let contents = [...chatHistoryArray]; 
+            
+            // Append the new user prompt
+            contents.push({ role: "user", parts: [{ text: userPrompt }] });
+
+            const payload = {
+                contents: contents,
+                systemInstruction: getSystemInstruction(),
+                tools: [{ "google_search": {} }], 
+                config: {
+                    safetySettings: [
+                        { category: "HARM_CATEGORY_HARASSMENT", threshold: "BLOCK_MEDIUM_AND_ABOVE" },
+                        { category: "HARM_CATEGORY_HATE_SPEECH", threshold: "BLOCK_MEDIUM_AND_ABOVE" },
+                        { category: "HARM_CATEGORY_SEXUALLY_EXPLICIT", threshold: "BLOCK_MEDIUM_AND_ABOVE" },
+                        { category: "HARM_CATEGORY_DANGEROUS_CONTENT", threshold: "BLOCK_MEDIUM_AND_ABOVE" }
+                    ]
+                }
+            };
+
+            showLoading();
+
+            try {
+                // Save user message to Firestore immediately
+                await saveMessageToFirestore('user', userPrompt);
+
+                const response = await fetchWithRetry(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                const result = await response.json();
+                const candidate = result.candidates?.[0];
+
+                if (!candidate) {
+                    throw new Error("API response candidate missing or blocked.");
+                }
+
+                const aiText = candidate.content?.parts?.[0]?.text || "માફ કરશો, મને તમારો જવાબ સમજવામાં ભૂલ થઈ છે. કૃપા કરીને ફરી પ્રયાસ કરો.";
+                
+                // Extract grounding sources
+                let sources = [];
+                const groundingMetadata = candidate.groundingMetadata;
+                if (groundingMetadata && groundingMetadata.groundingAttributions) {
+                    sources = groundingMetadata.groundingAttributions
+                        .map(attribution => ({
+                            uri: attribution.web?.uri,
+                            title: attribution.web?.title,
+                        }))
+                        .filter(source => source.uri && source.title); 
+                }
+                
+                // Add to history and display
+                const newAiMessage = { role: 'model', text: aiText, sources: sources };
+                chatHistoryArray.push(newAiMessage);
+                
+                // Save AI message to Firestore
+                await saveMessageToFirestore('model', aiText, sources);
+
+                // Process Onboarding logic (if user is replying to an onboarding prompt)
+                const command = userPrompt.toLowerCase().trim();
+                let nextStage = onboardingStage;
+
+                if (command.includes('આગળ વધો') || command.includes('next') || command.includes('પ્રથમ') || command.includes('feature')) {
+                    nextStage = 1;
+                } else if (command.includes('નેક્સ્ટ ફીચર') || command.includes('બીજું ફીચર') || (onboardingStage === 1 && (command.includes('કૉલ') || command.includes('મેસેજ')))) {
+                    nextStage = 2;
+                } else if (command.includes('સંપૂર્ણ ઍક્સેસ') || (onboardingStage === 2 && (command.includes('નકશો') || command.includes('રસ્તો') || command.includes('નેવિગેશન')))) {
+                    nextStage = 3;
+                }
+                
+                if (nextStage !== onboardingStage) {
+                    await saveOnboardingStage(nextStage);
+                }
+
+
+                hideLoading();
+                await generateAndPlayTTS(aiText);
+
+            } catch (error) {
+                console.error("Gemini API call failed:", error);
+                hideLoading();
+                const errorMessage = "માફ કરશો, સિસ્ટમ કનેક્શનમાં ભૂલ આવી છે. કૃપા કરીને થોડીવાર પછી ફરી પ્રયાસ કરો.";
+                appendMessage('model', errorMessage);
+                await generateAndPlayTTS(errorMessage);
+            }
+        }
+        
+        // --- Input Handling & Main Logic ---
+
+        function handleVoiceInput(command) {
+            if (isProcessing) return;
+
+            // Simple checks for internal commands (Onboarding)
+            if (command.toLowerCase().includes('આગળ વધો') || command.toLowerCase().includes('નેક્સ્ટ ફીચર')) {
+                const nextStage = command.toLowerCase().includes('આગળ વધો') ? 1 : (onboardingStage === 2 ? 3 : 2);
+                if (nextStage !== onboardingStage) {
+                    callGeminiAPI(command);
+                    return;
+                }
+            }
+
+            // Otherwise, send to the advanced AI model
+            callGeminiAPI(command);
+        }
+
+
+        // --- Event Listeners ---
+        window.onload = initializeFirebase;
+
+        startJeminiBtn.addEventListener('click', () => {
+            // Hide start button area and show initial message content
+            startButtonArea.classList.add('hidden');
+            initialAIMessage.classList.remove('hidden');
+
+            // Set the mic state to active and start the voice recognition
+            micButton.disabled = false;
+            toggleVoice();
+            
+            // Check if history is loaded, if not, wait for it
+            if (isHistoryLoaded && onboardingStage === 0) {
+                 // Greet the user with the initial message, which triggers the TTS
+                 generateAndPlayTTS(`કેમ છો ${USER_NAME}! હું ${AI_NAME} છું, તમારો પર્સનલ કો-પાઇલટ. હવે આપણે રાઇડ શરૂ કરી શકીએ છીએ.`);
+            } else if (isHistoryLoaded) {
+                 // If already past onboarding stage 0, just restart the listening
+                 if (recognition) {
+                    try { recognition.start(); } catch(e) {}
+                 }
+            }
+        });
+        
+        micButton.addEventListener('click', toggleVoice);
+        
+        // Name Management Modal Listeners
+        changeNameBtn.addEventListener('click', () => {
+            newAiNameInput.value = AI_NAME;
+            newUserNameInput.value = USER_NAME;
+            nameChangeModal.classList.remove('hidden');
+        });
+
+        cancelNameBtn.addEventListener('click', () => {
+            nameChangeModal.classList.add('hidden');
+        });
+
+        saveNameBtn.addEventListener('click', () => {
+            const newAiName = newAiNameInput.value;
+            const newUserName = newUserNameInput.value;
+            if (newAiName.trim() && newUserName.trim()) {
+                saveUserPreferences(newAiName, newUserName);
+                nameChangeModal.classList.add('hidden');
+            } else {
+                 // Basic validation
+                 // We use a console error instead of alert due to iframe limitations
+                 console.error("કૃપા કરીને AI અને તમારા બંને માટે નામ દાખલ કરો."); 
+            }
+        });
+
+    </script>
+</body>
+</html>
